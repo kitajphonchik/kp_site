@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Китайфончик</title>
+    <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Inter:wght@200;300;400;500;600;700;800&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --crimson: #DC2626;
+            --crimson-soft: rgba(220, 38, 38, 0.08);
+            --crimson-glow: rgba(220, 38, 38, 0.15);
+            --glass: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.06);
+            --glass-highlight: rgba(255, 255, 255, 0.12);
+            --surface: #0a0a0a;
+            --surface-elevated: #111111;
+            --text-primary: #f5f5f5;
+            --text-secondary: rgba(245, 245, 245, 0.45);
+            --text-tertiary: rgba(245, 245, 245, 0.25);
+            --radius-sm: 12px;
+            --radius-md: 20px;
+            --radius-lg: 28px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--surface);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ── Ambient Canvas ── */
+        .ambient-canvas {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .ambient-canvas::before {
+            content: '';
+            position: absolute;
+            width: 800px;
+            height: 800px;
+            top: -200px;
+            left: -200px;
+            background: radial-gradient(circle, rgba(220, 38, 38, 0.12) 0%, transparent 70%);
+            filter: blur(80px);
+            animation: drift1 20s ease-in-out infinite;
+        }
+
+        .ambient-canvas::after {
+            content: '';
+            position: absolute;
+            width: 600px;
+            height: 600px;
+            bottom: -100px;
+            right: -100px;
+            background: radial-gradient(circle, rgba(220, 38, 38, 0.08) 0%, transparent 70%);
+            filter: blur(100px);
+            animation: drift2 25s ease-in-out infinite;
+        }
+
+        @keyframes drift1 {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(100px, 80px) scale(1.1); }
+        }
+
+        @keyframes drift2 {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(-80px, -60px) scale(1.15); }
+        }
+
+        /* ── Noise Texture ── */
+        .noise {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            pointer-events: none;
+            opacity: 0.025;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+            background-repeat: repeat;
+            background-size: 256px 256px;
+        }
+
+        /* ── Grid Lines ── */
+        .grid-lines {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            pointer-events: none;
+            background-image: 
+                linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px);
+            background-size: 80px 80px;
+            mask-image: radial-gradient(ellipse at center, black 30%, transparent 70%);
+            -webkit-mask-image: radial-gradient(ellipse at center, black 30%, transparent 70%);
+        }
+
+        /* ── Header ── */
+        header {
+            position: relative;
+            z-index: 10;
+            padding: 80px 24px 40px;
+            text-align: center;
+        }
+
+        .logo {
+            font-family: 'Pacifico', cursive;
+            font-size: clamp(2.5rem, 6vw, 4rem);
+            color: var(--crimson);
+            letter-spacing: 1px;
+            position: relative;
+            display: inline-block;
+        }
+
+        .logo::after {
+            content: 'Китайфончик';
+            position: absolute;
+            inset: 0;
+            color: transparent;
+            filter: blur(24px);
+            opacity: 0.4;
+            background: linear-gradient(180deg, var(--crimson), transparent);
+            -webkit-background-clip: text;
+            background-clip: text;
+            pointer-events: none;
+        }
+
+        .tagline {
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 300;
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            margin-top: 12px;
+        }
+
+        .header-line {
+            width: 40px;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--crimson), transparent);
+            margin: 24px auto 0;
+            opacity: 0.5;
+        }
+
+        /* ── Section Label ── */
+        .section-label {
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 500;
+            font-size: 0.7rem;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: var(--crimson);
+            opacity: 0.7;
+            margin-bottom: 48px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .section-label::before,
+        .section-label::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--glass-border), transparent);
+        }
+
+        /* ── Container ── */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 24px;
+            position: relative;
+            z-index: 10;
+        }
+
+        /* ── Products ── */
+        .products-section {
+            padding: 40px 0 80px;
+        }
+
+        .products-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+
+        @media (max-width: 1024px) {
+            .products-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        @media (max-width: 640px) {
+            .products-grid { grid-template-columns: 1fr; }
+        }
+
+        .product-card {
+            position: relative;
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius-lg);
+            padding: 32px;
+            overflow: hidden;
+            transition: all 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+            cursor: default;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .product-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            padding: 1px;
+            background: linear-gradient(
+                135deg,
+                rgba(255,255,255,0.1) 0%,
+                transparent 40%,
+                transparent 60%,
+                rgba(220,38,38,0.15) 100%
+            );
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        .product-card::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(
+                circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+                rgba(220, 38, 38, 0.08) 0%,
+                transparent 50%
+            );
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+
+        .product-card:hover {
+            border-color: rgba(220, 38, 38, 0.2);
+            transform: translateY(-4px);
+            box-shadow: 
+                0 20px 60px rgba(0,0,0,0.3),
+                0 0 0 1px rgba(220,38,38,0.1);
+        }
+
+        .product-card:hover::before,
+        .product-card:hover::after {
+            opacity: 1;
+        }
+
+        .product-visual {
+            position: relative;
+            height: 180px;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .phone-frame {
+            width: 90px;
+            height: 160px;
+            border-radius: 16px;
+            border: 2px solid rgba(255,255,255,0.08);
+            background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01));
+            position: relative;
+            overflow: hidden;
+            transition: all 0.5s ease;
+        }
+
+        .product-card:hover .phone-frame {
+            border-color: rgba(220, 38, 38, 0.3);
+            box-shadow: 0 0 30px rgba(220, 38, 38, 0.1);
+        }
+
+        .phone-screen {
+            position: absolute;
+            inset: 4px;
+            border-radius: 12px;
+            background: linear-gradient(160deg, rgba(220,38,38,0.15), rgba(220,38,38,0.02));
+            overflow: hidden;
+        }
+
+        .phone-screen::before {
+            content: '';
+            position: absolute;
+            top: -100%;
+            left: -100%;
+            width: 300%;
+            height: 300%;
+            background: linear-gradient(
+                45deg,
+                transparent 40%,
+                rgba(255,255,255,0.03) 50%,
+                transparent 60%
+            );
+            animation: screenShine 6s ease-in-out infinite;
+        }
+
+        @keyframes screenShine {
+            0%, 100% { transform: translateX(-100%) translateY(-100%); }
+            50% { transform: translateX(100%) translateY(100%); }
+        }
+
+        .phone-notch {
+            position: absolute;
+            top: 6px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 24px;
+            height: 4px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 2px;
+        }
+
+        .badge {
+            position: absolute;
+            top: 0;
+            right: 0;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 0.6rem;
+            font-weight: 600;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            padding: 6px 12px;
+            border-radius: var(--radius-sm);
+            background: rgba(220, 38, 38, 0.12);
+            color: var(--crimson);
+            border: 1px solid rgba(220, 38, 38, 0.2);
+            backdrop-filter: blur(10px);
+        }
+
+        .product-name {
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 600;
+            font-size: 1.15rem;
+            margin-bottom: 8px;
+            letter-spacing: -0.3px;
+        }
+
+        .product-specs {
+            font-size: 0.8rem;
+            color: var(--text-tertiary);
+            line-height: 1.7;
+            margin-bottom: 20px;
+            flex-grow: 1;
+        }
+
+        .price-row {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .price {
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700;
+            font-size: 1.6rem;
+            color: var(--text-primary);
+            letter-spacing: -1px;
+        }
+
+        .price-currency {
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 400;
+            font-size: 0.9rem;
+            color: var(--text-tertiary);
+        }
+
+        .buy-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+            padding: 14px 20px;
+            background: transparent;
+            color: var(--crimson);
+            text-decoration: none;
+            border-radius: var(--radius-md);
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 500;
+            font-size: 0.85rem;
+            letter-spacing: 0.5px;
+            border: 1px solid rgba(220, 38, 38, 0.25);
+            transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .buy-btn::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, var(--crimson), rgba(220,38,38,0.8));
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+
+        .buy-btn:hover {
+            color: #fff;
+            border-color: var(--crimson);
+            box-shadow: 0 4px 24px rgba(220, 38, 38, 0.25);
+        }
+
+        .buy-btn:hover::before {
+            opacity: 1;
+        }
+
+        .buy-btn span,
+        .buy-btn svg {
+            position: relative;
+            z-index: 1;
+        }
+
+        .buy-btn svg {
+            width: 16px;
+            height: 16px;
+            fill: currentColor;
+            transition: transform 0.3s ease;
+        }
+
+        .buy-btn:hover svg {
+            transform: translateX(2px);
+        }
+
+        /* ── FAQ ── */
+        .faq-section {
+            padding: 60px 0;
+        }
+
+        .faq-list {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .faq-item {
+            border-bottom: 1px solid var(--glass-border);
+            transition: all 0.3s ease;
+        }
+
+        .faq-item:first-child {
+            border-top: 1px solid var(--glass-border);
+        }
+
+        .faq-question {
+            padding: 28px 0;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 500;
+            font-size: 1rem;
+            color: var(--text-primary);
+            transition: color 0.3s ease;
+            user-select: none;
+        }
+
+        .faq-question:hover {
+            color: var(--crimson);
+        }
+
+        .faq-toggle {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: 1px solid var(--glass-border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+            flex-shrink: 0;
+            margin-left: 16px;
+        }
+
+        .faq-toggle svg {
+            width: 14px;
+            height: 14px;
+            stroke: var(--text-secondary);
+            stroke-width: 2;
+            fill: none;
+            transition: all 0.4s ease;
+        }
+
+        .faq-item.active .faq-toggle {
+            border-color: var(--crimson);
+            background: var(--crimson-soft);
+        }
+
+        .faq-item.active .faq-toggle svg {
+            stroke: var(--crimson);
+            transform: rotate(180deg);
+        }
+
+        .faq-answer {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s cubic-bezier(0.23, 1, 0.32, 1), padding 0.5s ease;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            line-height: 1.8;
+        }
+
+        .faq-item.active .faq-answer {
+            max-height: 300px;
+            padding-bottom: 28px;
+        }
+
+        /* ── Footer ── */
+        footer {
+            position: relative;
+            z-index: 10;
+            border-top: 1px solid var(--glass-border);
+            margin-top: 60px;
+        }
+
+        .footer-inner {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 60px 24px 40px;
+        }
+
+        .footer-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr;
+            gap: 60px;
+        }
+
+        @media (max-width: 768px) {
+            .footer-grid { grid-template-columns: 1fr; gap: 40px; }
+        }
+
+        .footer-brand {
+            font-family: 'Pacifico', cursive;
+            font-size: 1.5rem;
+            color: var(--crimson);
+            margin-bottom: 16px;
+        }
+
+        .footer-desc {
+            font-size: 0.85rem;
+            color: var(--text-tertiary);
+            line-height: 1.8;
+            max-width: 320px;
+        }
+
+        .footer-heading {
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 600;
+            font-size: 0.75rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+            margin-bottom: 24px;
+        }
+
+        .footer-link {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--text-tertiary);
+            text-decoration: none;
+            font-size: 0.85rem;
+            line-height: 2.4;
+            transition: all 0.3s ease;
+        }
+
+        .footer-link:hover {
+            color: var(--crimson);
+            padding-left: 4px;
+        }
+
+        .footer-link svg {
+            width: 14px;
+            height: 14px;
+            stroke: currentColor;
+            stroke-width: 1.5;
+            fill: none;
+            opacity: 0.5;
+            transition: opacity 0.3s ease;
+        }
+
+        .footer-link:hover svg {
+            opacity: 1;
+        }
+
+        .footer-bottom {
+            border-top: 1px solid var(--glass-border);
+            padding: 24px;
+            text-align: center;
+            font-size: 0.75rem;
+            color: var(--text-tertiary);
+            letter-spacing: 1px;
+        }
+
+        /* ── Scrollbar ── */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(220, 38, 38, 0.2);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(220, 38, 38, 0.4);
+        }
+
+        /* ── Reveal Animation ── */
+        .reveal {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.8s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        .reveal.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+<base target="_blank">
+</head>
+<body>
+    <div class="ambient-canvas"></div>
+    <div class="noise"></div>
+    <div class="grid-lines"></div>
+
+    <header>
+        <h1 class="logo">Китайфончик</h1>
+        <p class="tagline">Китайские смартфоны премиум-класса</p>
+        <div class="header-line"></div>
+    </header>
+
+    <main class="container">
+        <section class="products-section">
+            <div class="section-label reveal">Каталог</div>
+
+            <div class="products-grid">
+                <!-- Product 1 -->
+                <article class="product-card reveal" data-delay="0">
+                    <div class="badge">ХИТ</div>
+                    <div class="product-visual">
+                        <div class="phone-frame">
+                            <div class="phone-screen"></div>
+                            <div class="phone-notch"></div>
+                        </div>
+                    </div>
+                    <h3 class="product-name">Xiaomi 14 Ultra</h3>
+                    <p class="product-specs">Snapdragon 8 Gen 3 · 16/512 GB · 6.73" AMOLED 120Hz · 5000 mAh · Leica optics</p>
+                    <div class="price-row">
+                        <span class="price">89 990</span>
+                        <span class="price-currency">₽</span>
+                    </div>
+                    <a href="https://t.me/kitayfonchik" class="buy-btn" target="_blank">
+                        <svg viewBox="0 0 24 24"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.479.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
+                        <span>Купить в Telegram</span>
+                    </a>
+                </article>
+
+                <!-- Product 2 -->
+                <article class="product-card reveal" data-delay="1">
+                    <div class="badge">NEW</div>
+                    <div class="product-visual">
+                        <div class="phone-frame">
+                            <div class="phone-screen"></div>
+                            <div class="phone-notch"></div>
+                        </div>
+                    </div>
+                    <h3 class="product-name">OnePlus 12</h3>
+                    <p class="product-specs">Snapdragon 8 Gen 3 · 16/512 GB · 6.82" LTPO AMOLED · 5400 mAh · Hasselblad</p>
+                    <div class="price-row">
+                        <span class="price">74 990</span>
+                        <span class="price-currency">₽</span>
+                    </div>
+                    <a href="https://t.me/kitayfonchik" class="buy-btn" target="_blank">
+                        <svg viewBox="0 0 24 24"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.479.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
+                        <span>Купить в Telegram</span>
+                    </a>
+                </article>
+
+                <!-- Product 3 -->
+                <article class="product-card reveal" data-delay="2">
+                    <div class="product-visual">
+                        <div class="phone-frame">
+                            <div class="phone-screen"></div>
+                            <div class="phone-notch"></div>
+                        </div>
+                    </div>
+                    <h3 class="product-name">Realme GT 5 Pro</h3>
+                    <p class="product-specs">Snapdragon 8 Gen 3 · 16/1 TB · 6.78" AMOLED 144Hz · 5400 mAh · 50MP camera</p>
+                    <div class="price-row">
+                        <span class="price">59 990</span>
+                        <span class="price-currency">₽</span>
+                    </div>
+                    <a href="https://t.me/kitayfonchik" class="buy-btn" target="_blank">
+                        <svg viewBox="0 0 24 24"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.479.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
+                        <span>Купить в Telegram</span>
+                    </a>
+                </article>
+
+                <!-- Product 4 -->
+                <article class="product-card reveal" data-delay="3">
+                    <div class="badge">-15%</div>
+                    <div class="product-visual">
+                        <div class="phone-frame">
+                            <div class="phone-screen"></div>
+                            <div class="phone-notch"></div>
+                        </div>
+                    </div>
+                    <h3 class="product-name">Redmi K70 Pro</h3>
+                    <p class="product-specs">Snapdragon 8 Gen 3 · 12/256 GB · 6.67" OLED 120Hz · 5000 mAh · 120W charging</p>
+                    <div class="price-row">
+                        <span class="price">44 990</span>
+                        <span class="price-currency">₽</span>
+                    </div>
+                    <a href="https://t.me/kitayfonchik" class="buy-btn" target="_blank">
+                        <svg viewBox="0 0 24 24"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.479.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
+                        <span>Купить в Telegram</span>
+                    </a>
+                </article>
+
+                <!-- Product 5 -->
+                <article class="product-card reveal" data-delay="4">
+                    <div class="product-visual">
+                        <div class="phone-frame">
+                            <div class="phone-screen"></div>
+                            <div class="phone-notch"></div>
+                        </div>
+                    </div>
+                    <h3 class="product-name">iQOO 12</h3>
+                    <p class="product-specs">Snapdragon 8 Gen 3 · 16/512 GB · 6.78" AMOLED 144Hz · 5000 mAh · 120W</p>
+                    <div class="price-row">
+                        <span class="price">54 990</span>
+                        <span class="price-currency">₽</span>
+                    </div>
+                    <a href="https://t.me/kitayfonchik" class="buy-btn" target="_blank">
+                        <svg viewBox="0 0 24 24"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.479.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
+                        <span>Купить в Telegram</span>
+                    </a>
+                </article>
+
+                <!-- Product 6 -->
+                <article class="product-card reveal" data-delay="5">
+                    <div class="badge">ТОП</div>
+                    <div class="product-visual">
+                        <div class="phone-frame">
+                            <div class="phone-screen"></div>
+                            <div class="phone-notch"></div>
+                        </div>
+                    </div>
+                    <h3 class="product-name">Nothing Phone (2)</h3>
+                    <p class="product-specs">Snapdragon 8+ Gen 1 · 12/512 GB · 6.7" OLED 120Hz · 4700 mAh · Glyph Interface</p>
+                    <div class="price-row">
+                        <span class="price">49 990</span>
+                        <span class="price-currency">₽</span>
+                    </div>
+                    <a href="https://t.me/kitayfonchik" class="buy-btn" target="_blank">
+                        <svg viewBox="0 0 24 24"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.479.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
+                        <span>Купить в Telegram</span>
+                    </a>
+                </article>
+            </div>
+        </section>
+
+        <section class="faq-section">
+            <div class="section-label reveal">FAQ</div>
+
+            <div class="faq-list">
+                <div class="faq-item reveal">
+                    <div class="faq-question" onclick="toggleFaq(this)">
+                        Как оформить заказ?
+                        <div class="faq-toggle">
+                            <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+                        </div>
+                    </div>
+                    <div class="faq-answer">
+                        Нажмите кнопку «Купить в Telegram» на карточке товара. Вас перенаправит в наш Telegram-канал, где менеджер поможет оформить заказ и ответит на все вопросы.
+                    </div>
+                </div>
+
+                <div class="faq-item reveal">
+                    <div class="faq-question" onclick="toggleFaq(this)">
+                        Какая гарантия на телефоны?
+                        <div class="faq-toggle">
+                            <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+                        </div>
+                    </div>
+                    <div class="faq-answer">
+                        На все устройства предоставляется гарантия 1 год. В случае заводского брака производим бесплатный ремонт или замену устройства.
+                    </div>
+                </div>
+
+                <div class="faq-item reveal">
+                    <div class="faq-question" onclick="toggleFaq(this)">
+                        Какие способы оплаты доступны?
+                        <div class="faq-toggle">
+                            <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+                        </div>
+                    </div>
+                    <div class="faq-answer">
+                        Принимаем оплату банковской картой, СБП, криптовалютой и наличными при самовывозе в Москве. Доставка по всей России.
+                    </div>
+                </div>
+
+                <div class="faq-item reveal">
+                    <div class="faq-question" onclick="toggleFaq(this)">
+                        Сколько идёт доставка?
+                        <div class="faq-toggle">
+                            <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+                        </div>
+                    </div>
+                    <div class="faq-answer">
+                        Доставка по Москве — 1–2 дня. По России — 3–7 дней в зависимости от региона. Отправляем СДЭКом и Почтой России.
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="footer-inner">
+            <div class="footer-grid">
+                <div>
+                    <div class="footer-brand">Китайфончик</div>
+                    <p class="footer-desc">Прямые поставки китайских смартфонов премиум-класса. Проверка перед отправкой, официальная гарантия, поддержка 24/7.</p>
+                </div>
+                <div>
+                    <div class="footer-heading">Контакты</div>
+                    <a href="https://t.me/kitayfonchik" class="footer-link" target="_blank">
+                        <svg viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+                        @kitayfonchik
+                    </a>
+                    <a href="tel:+79991234567" class="footer-link">
+                        <svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                        +7 (999) 123-45-67
+                    </a>
+                </div>
+                <div>
+                    <div class="footer-heading">Адрес</div>
+                    <span class="footer-link">
+                        <svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                        г. Москва, ул. Технологическая, 42
+                    </span>
+                    <span class="footer-link">
+                        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                        Пн–Сб: 10:00 – 20:00
+                    </span>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            © 2026 Китайфончик
+        </div>
+    </footer>
+
+    <script>
+        // Mouse tracking for glass highlight
+        document.querySelectorAll('.product-card').forEach(card => {
+            card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = ((e.clientX - rect.left) / rect.width) * 100;
+                const y = ((e.clientY - rect.top) / rect.height) * 100;
+                card.style.setProperty('--mouse-x', x + '%');
+                card.style.setProperty('--mouse-y', y + '%');
+            });
+        });
+
+        // FAQ toggle
+        function toggleFaq(element) {
+            const item = element.closest('.faq-item');
+            const isActive = item.classList.contains('active');
+
+            document.querySelectorAll('.faq-item').forEach(faq => {
+                faq.classList.remove('active');
+            });
+
+            if (!isActive) {
+                item.classList.add('active');
+            }
+        }
+
+        // Reveal on scroll
+        const revealObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const delay = entry.target.dataset.delay || 0;
+                    setTimeout(() => {
+                        entry.target.classList.add('visible');
+                    }, delay * 100);
+                }
+            });
+        }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+
+        document.querySelectorAll('.reveal').forEach(el => {
+            revealObserver.observe(el);
+        });
+    </script>
+</body>
+</html>
